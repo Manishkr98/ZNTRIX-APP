@@ -1,0 +1,10 @@
+{
+  "description": "Create and customize corporate graphics with a responsive design editor featuring drag-and-drop tools, templates, charts, media assets, and team-friendly project controls.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
