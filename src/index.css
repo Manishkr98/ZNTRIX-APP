@@ -2220,3 +2220,56 @@ kbd {
 .saved-project-row.is-current {
   background-color: rgba(217, 248, 137, 0.12);
 }
+
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.layer-select-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.layer-label {
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layer-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.layer-action-btn::before,
+.layer-action-btn::after {
+  content: none !important;
+  display: none !important;
+}
