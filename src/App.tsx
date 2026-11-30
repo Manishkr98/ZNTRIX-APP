@@ -1422,29 +1422,29 @@ export default function App() {
   const liveTextRef = useRef<{ id: string; text: string } | null>(null);
 
   function flushLiveTextEdit() {
-  const activeEdit = liveTextRef.current;
-  if (!activeEdit) return;
-  liveTextRef.current = null;
+    const activeEdit = liveTextRef.current;
+    if (!activeEdit) return;
+    liveTextRef.current = null;
 
-  setPages((prev) =>
-    prev.map((p) =>
-      p.id === currentPage.id
-        ? {
+    setPages((prev) =>
+      prev.map((p) =>
+        p.id === currentPage.id
+          ? {
             ...p,
             items: p.items.map((it) =>
               it.id === activeEdit.id ? { ...it, text: activeEdit.text } : it,
             ),
           }
-        : p,
-    ),
-  );
-
-  if (drag.current?.items) {
-    drag.current.items = drag.current.items.map((it: Item) =>
-      it.id === activeEdit.id ? { ...it, text: activeEdit.text } : it,
+          : p,
+      ),
     );
+
+    if (drag.current?.items) {
+      drag.current.items = drag.current.items.map((it: Item) =>
+        it.id === activeEdit.id ? { ...it, text: activeEdit.text } : it,
+      );
+    }
   }
-}
 
   useEffect(() => {
     localStorage.setItem("em-theme", dark ? "dark" : "light");
@@ -2254,9 +2254,8 @@ export default function App() {
       .map((i, idx) => {
         const centerX = i.x + i.w / 2;
         const centerY = i.y + i.h / 2;
-        const flip = `${i.flipX ? ` translate(${2 * centerX} 0) scale(-1 1)` : ""}${
-          i.flipY ? ` translate(0 ${2 * centerY}) scale(1 -1)` : ""
-        }`;
+        const flip = `${i.flipX ? ` translate(${2 * centerX} 0) scale(-1 1)` : ""}${i.flipY ? ` translate(0 ${2 * centerY}) scale(1 -1)` : ""
+          }`;
 
         let clipAttr = "";
         if (i.crop && (i.crop.x > 0 || i.crop.y > 0 || i.crop.w < 100 || i.crop.h < 100)) {
@@ -2290,11 +2289,11 @@ export default function App() {
         const wrappedLines =
           i.text !== undefined
             ? wrapTextToWidth(
-                i.text,
-                Math.max(24, i.w - padX * 2),
-                fontSize,
-                i.letterSpacing || 0,
-              )
+              i.text,
+              Math.max(24, i.w - padX * 2),
+              fontSize,
+              i.letterSpacing || 0,
+            )
             : [];
 
         const lineStepPx = fontSize * lineHeight;
@@ -2305,13 +2304,12 @@ export default function App() {
 
         const strokeSvg =
           i.type === "stroke"
-            ? `<polyline fill="none" stroke="${esc(i.fill || DEFAULT_GREEN)}" stroke-width="${
-                i.size || 6
-              }" stroke-linecap="round" stroke-linejoin="round" points="${(
-                i.points || [{ x: 12, y: 12 }]
-              )
-                .map((p) => `${i.x + p.x},${i.y + p.y}`)
-                .join(" ")}"/>`
+            ? `<polyline fill="none" stroke="${esc(i.fill || DEFAULT_GREEN)}" stroke-width="${i.size || 6
+            }" stroke-linecap="round" stroke-linejoin="round" points="${(
+              i.points || [{ x: 12, y: 12 }]
+            )
+              .map((p) => `${i.x + p.x},${i.y + p.y}`)
+              .join(" ")}"/>`
             : "";
 
         const shapeSvg =
@@ -2345,11 +2343,9 @@ export default function App() {
           defs.push(
             `<radialGradient id="${vigId}" cx="50%" cy="50%" r="70%"><stop offset="55%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="${alpha}"/></radialGradient>`,
           );
-          vignetteSvg = `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${
-            i.type === "circle" ? Math.min(i.w / 2, i.h / 2) : clampedRadius
-          }" ry="${
-            i.type === "circle" ? Math.min(i.w / 2, i.h / 2) : clampedRadius
-          }" fill="url(#${vigId})"/>`;
+          vignetteSvg = `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${i.type === "circle" ? Math.min(i.w / 2, i.h / 2) : clampedRadius
+            }" ry="${i.type === "circle" ? Math.min(i.w / 2, i.h / 2) : clampedRadius
+            }" fill="url(#${vigId})"/>`;
         }
 
         const rectFill =
@@ -2370,35 +2366,32 @@ export default function App() {
           strokeSvg ||
           shapeSvg ||
           (i.type === "text"
-            ? `${
-                i.textBg
-                  ? `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${neededTextH}" rx="6" ry="6" fill="${esc(i.textBg)}"/>`
-                  : ""
-              }<text x="${textX}" y="${firstBaselineY}" text-anchor="${anchor}" fill="${esc(i.color || "#ffffff")}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 400}" font-style="${i.italic ? "italic" : "normal"}" letter-spacing="${i.letterSpacing || 0}">${wrappedLines
-                .map(
-                  (t, n) =>
-                    `<tspan x="${textX}" dy="${n === 0 ? 0 : lineHeight}em">${esc(t)}</tspan>`,
-                )
-                .join("")}</text>`
+            ? `${i.textBg
+              ? `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${neededTextH}" rx="6" ry="6" fill="${esc(i.textBg)}"/>`
+              : ""
+            }<text x="${textX}" y="${firstBaselineY}" text-anchor="${anchor}" fill="${esc(i.color || "#ffffff")}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 400}" font-style="${i.italic ? "italic" : "normal"}" letter-spacing="${i.letterSpacing || 0}">${wrappedLines
+              .map(
+                (t, n) =>
+                  `<tspan x="${textX}" dy="${n === 0 ? 0 : lineHeight}em">${esc(t)}</tspan>`,
+              )
+              .join("")}</text>`
             : i.type === "circle"
               ? `<ellipse cx="${i.x + i.w / 2}" cy="${i.y + i.h / 2}" rx="${i.w / 2}" ry="${i.h / 2}" fill="${esc(i.fill)}"/>`
               : i.type === "image"
                 ? `<image href="${esc(i.fill)}" xlink:href="${esc(i.fill)}" x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" preserveAspectRatio="xMidYMid slice"/>`
-                : `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${clampedRadius}" ry="${clampedRadius}" fill="${esc(rectFill)}" stroke="${esc(rectStroke)}" stroke-width="${rectStrokeWidth}"/>${
-                    i.text
-                      ? wrappedLines
-                          .map((lineText, lIdx) => {
-                            const totalH = wrappedLines.length * lineStepPx;
-                            const startY = i.y + (i.h - totalH) / 2 + fontSize * 0.82;
-                            return `<text x="${i.x + i.w / 2}" y="${
-                              startY + lIdx * lineStepPx
-                            }" text-anchor="middle" fill="${esc(i.color || "#ffffff")}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 600}">${esc(
-                              lineText + (lIdx === 0 && i.buttonIcon ? ` ${i.buttonIcon}` : ""),
-                            )}</text>`;
-                          })
-                          .join("")
-                      : ""
-                  }`);
+                : `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${clampedRadius}" ry="${clampedRadius}" fill="${esc(rectFill)}" stroke="${esc(rectStroke)}" stroke-width="${rectStrokeWidth}"/>${i.text
+                  ? wrappedLines
+                    .map((lineText, lIdx) => {
+                      const totalH = wrappedLines.length * lineStepPx;
+                      const startY = i.y + (i.h - totalH) / 2 + fontSize * 0.82;
+                      return `<text x="${i.x + i.w / 2}" y="${startY + lIdx * lineStepPx
+                        }" text-anchor="middle" fill="${esc(i.color || "#ffffff")}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 600}">${esc(
+                          lineText + (lIdx === 0 && i.buttonIcon ? ` ${i.buttonIcon}` : ""),
+                        )}</text>`;
+                    })
+                    .join("")
+                  : ""
+                }`);
 
         return `<g opacity="${((i.opacity ?? 100) / 100) * (i.disabledState ? 0.55 : 1)}" style="filter:${buildFilterStyle(i)};mix-blend-mode:${i.blendMode || "normal"}" transform="rotate(${i.rotation || 0} ${centerX} ${centerY})${flip}"${clipAttr}>${innerContent}${vignetteSvg}</g>`;
       })
@@ -2414,13 +2407,12 @@ export default function App() {
     const bgImgSvg = bgImage
       ? bgFit === "tile"
         ? `<rect width="${artboard.width}" height="${artboard.height}" fill="url(#bgTilePattern)" opacity="${bgAlpha}"/>`
-        : `<image href="${esc(bgImage)}" xlink:href="${esc(bgImage)}" x="0" y="0" width="${artboard.width}" height="${artboard.height}" opacity="${bgAlpha}" preserveAspectRatio="${
-            bgFit === "stretch"
-              ? "none"
-              : bgFit === "contain"
-                ? "xMidYMid meet"
-                : "xMidYMid slice"
-          }"/>`
+        : `<image href="${esc(bgImage)}" xlink:href="${esc(bgImage)}" x="0" y="0" width="${artboard.width}" height="${artboard.height}" opacity="${bgAlpha}" preserveAspectRatio="${bgFit === "stretch"
+          ? "none"
+          : bgFit === "contain"
+            ? "xMidYMid meet"
+            : "xMidYMid slice"
+        }"/>`
       : "";
 
     const defsBlock = defs.length ? `<defs>${defs.join("")}</defs>` : "";
@@ -2713,9 +2705,9 @@ export default function App() {
 
 
 
-    
 
-    
+
+
 
   //   const ids = e.shiftKey
   //     ? selected.includes(item.id)
@@ -2967,16 +2959,28 @@ export default function App() {
       }));
     const otherItems = d.items.filter((i: Item) => !d.ids.includes(i.id));
 
+    // let dxSnap = 0;
+    // let dySnap = 0;
+    // if (smartSnap && showGuides) {
+    //   const snapped = computeSnapGuides(movableBoxes, otherItems, artboard);
+    //   dxSnap = snapped.dxSnap;
+    //   dySnap = snapped.dySnap;
+    //   setSnapLines(snapped.guides);
+    // } else {
+    //   setSnapLines([]);
+    // }
+
     let dxSnap = 0;
     let dySnap = 0;
-    if (smartSnap && showGuides) {
+    if (smartSnap) {
       const snapped = computeSnapGuides(movableBoxes, otherItems, artboard);
       dxSnap = snapped.dxSnap;
       dySnap = snapped.dySnap;
-      setSnapLines(snapped.guides);
+      setSnapLines(showGuides ? snapped.guides : []);
     } else {
       setSnapLines([]);
     }
+
 
     setItems(
       d.items.map((i: Item) =>
@@ -3055,28 +3059,28 @@ export default function App() {
 
 
   function commitActiveTextEdit(
-  setPages: React.Dispatch<React.SetStateAction<PageData[]>>,
-  currentPageId: string,
-  dragRef: React.MutableRefObject<any>,
-  itemId: string,
-  newText: string,
-) {
-  setPages((prev) =>
-    prev.map((p) =>
-      p.id === currentPageId
-        ? {
+    setPages: React.Dispatch<React.SetStateAction<PageData[]>>,
+    currentPageId: string,
+    dragRef: React.MutableRefObject<any>,
+    itemId: string,
+    newText: string,
+  ) {
+    setPages((prev) =>
+      prev.map((p) =>
+        p.id === currentPageId
+          ? {
             ...p,
             items: p.items.map((it) => (it.id === itemId ? { ...it, text: newText } : it)),
           }
-        : p,
-    ),
-  );
-  if (dragRef.current?.items) {
-    dragRef.current.items = dragRef.current.items.map((it: Item) =>
-      it.id === itemId ? { ...it, text: newText } : it,
+          : p,
+      ),
     );
+    if (dragRef.current?.items) {
+      dragRef.current.items = dragRef.current.items.map((it: Item) =>
+        it.id === itemId ? { ...it, text: newText } : it,
+      );
+    }
   }
-}
 
 
 
@@ -4433,16 +4437,16 @@ export default function App() {
                       Drop any file to place on canvas or set as background
                     </div>
                   )}
-
                   {showGuides && (
                     <>
-                      <div
+                      {/* <div
                         style={{
                           position: "absolute",
                           left: "50%",
                           top: 0,
                           bottom: 0,
                           width: 1,
+                          transform: "translateX(-0.5px)",
                           background: "rgba(239, 68, 68, 0.25)",
                           pointerEvents: "none",
                           zIndex: 9990,
@@ -4455,11 +4459,48 @@ export default function App() {
                           left: 0,
                           right: 0,
                           height: 1,
+                          transform: "translateY(-0.5px)",
                           background: "rgba(239, 68, 68, 0.25)",
                           pointerEvents: "none",
                           zIndex: 9990,
                         }}
-                      />
+                      /> */}
+
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          pointerEvents: "none",
+                          visibility: showGuides ? "visible" : "hidden",
+                          opacity: showGuides ? 1 : 0,
+                          zIndex: 9990,
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: "absolute",
+                            left: "50%",
+                            top: 0,
+                            bottom: 0,
+                            width: 1,
+                            transform: "translateX(-0.5px)",
+                            background: "rgba(239, 68, 68, 0.25)",
+                          }}
+                        />
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: "50%",
+                            left: 0,
+                            right: 0,
+                            height: 1,
+                            transform: "translateY(-0.5px)",
+                            background: "rgba(239, 68, 68, 0.25)",
+                          }}
+                        />
+                      </div>
+
                     </>
                   )}
 
@@ -4613,7 +4654,7 @@ export default function App() {
                             }}
                           >
                             {isStroke ? (
-                             
+
                               <svg
                                 width={i.w}
                                 height={i.h}
@@ -4763,48 +4804,48 @@ export default function App() {
                                   {i.mockupStyle === "phone" ? "9:41 • 5G" : "C&S Studio Mockup"}
                                 </div>
                               </div>
-                          // ) : i.text !== undefined ? (
-                          //     <span
-                          //       className="editable-text"
-                          //       contentEditable={isSelected}
-                          //       suppressContentEditableWarning
-                          //       style={{
-                          //         display: "block",
-                          //         width: "100%",
-                          //         padding: i.textBg ? "6px 8px" : "2px 4px",
-                          //         whiteSpace: "pre-wrap",
-                          //         wordBreak: "break-word",
-                          //       }}
-                          //       onPointerDown={(e) => {
-                          //         if (document.activeElement === e.target) e.stopPropagation();
-                          //       }}
-                          //       onInput={(e) => {
-                          //         const val = e.currentTarget.innerText;
-                          //         if (val !== i.text) {
-                          //           commitActiveTextEdit(
-                          //             setPages,
-                          //             currentPage.id,
-                          //             drag,
-                          //             i.id,
-                          //             val,
-                          //           );
-                          //         }
-                          //       }}
-                          //       onBlur={(e) => {
-                          //         const val = e.currentTarget.innerText;
-                          //         if (val !== i.text)
-                          //           change(
-                          //             items.map((it) =>
-                          //               it.id === i.id ? { ...it, text: val } : it,
-                          //             ),
-                          //           );
-                          //       }}
-                          //     >
-                          //       {i.text}
-                          //     </span>
-                          //   ) : null}
+                              // ) : i.text !== undefined ? (
+                              //     <span
+                              //       className="editable-text"
+                              //       contentEditable={isSelected}
+                              //       suppressContentEditableWarning
+                              //       style={{
+                              //         display: "block",
+                              //         width: "100%",
+                              //         padding: i.textBg ? "6px 8px" : "2px 4px",
+                              //         whiteSpace: "pre-wrap",
+                              //         wordBreak: "break-word",
+                              //       }}
+                              //       onPointerDown={(e) => {
+                              //         if (document.activeElement === e.target) e.stopPropagation();
+                              //       }}
+                              //       onInput={(e) => {
+                              //         const val = e.currentTarget.innerText;
+                              //         if (val !== i.text) {
+                              //           commitActiveTextEdit(
+                              //             setPages,
+                              //             currentPage.id,
+                              //             drag,
+                              //             i.id,
+                              //             val,
+                              //           );
+                              //         }
+                              //       }}
+                              //       onBlur={(e) => {
+                              //         const val = e.currentTarget.innerText;
+                              //         if (val !== i.text)
+                              //           change(
+                              //             items.map((it) =>
+                              //               it.id === i.id ? { ...it, text: val } : it,
+                              //             ),
+                              //           );
+                              //       }}
+                              //     >
+                              //       {i.text}
+                              //     </span>
+                              //   ) : null}
 
-                          ) : i.text !== undefined ? (
+                            ) : i.text !== undefined ? (
                               <span
                                 className="editable-text"
                                 contentEditable={isSelected}
@@ -5176,9 +5217,9 @@ export default function App() {
               </div>
             ) : (
 
-           
+
               <>
-           
+
 
 
 

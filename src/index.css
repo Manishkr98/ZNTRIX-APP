@@ -2236,6 +2236,22 @@ kbd {
   border-radius: 8px;
 }
 
+.canvas-item {
+  contain: layout style;
+  backface-visibility: hidden;
+}
+
+
+
+.editable-text {
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: 0px;
+  word-spacing: 0px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 .layer-select-btn {
   display: flex;
   align-items: center;
@@ -2272,4 +2288,15 @@ kbd {
 .layer-action-btn::after {
   content: none !important;
   display: none !important;
+}
+
+.canvas-item {
+  contain: layout style;
+  backface-visibility: hidden;
+}
+
+.editable-text {
+  font-kerning: normal;
+  word-spacing: normal;
+  text-rendering: geometricPrecision;
 }
