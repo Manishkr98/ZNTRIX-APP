@@ -1419,6 +1419,32 @@ export default function App() {
   }, [artboard.width, artboard.height]);
 
   const loadedFonts = useRef(new Set<string>());
+  const liveTextRef = useRef<{ id: string; text: string } | null>(null);
+
+  function flushLiveTextEdit() {
+  const activeEdit = liveTextRef.current;
+  if (!activeEdit) return;
+  liveTextRef.current = null;
+
+  setPages((prev) =>
+    prev.map((p) =>
+      p.id === currentPage.id
+        ? {
+            ...p,
+            items: p.items.map((it) =>
+              it.id === activeEdit.id ? { ...it, text: activeEdit.text } : it,
+            ),
+          }
+        : p,
+    ),
+  );
+
+  if (drag.current?.items) {
+    drag.current.items = drag.current.items.map((it: Item) =>
+      it.id === activeEdit.id ? { ...it, text: activeEdit.text } : it,
+    );
+  }
+}
 
   useEffect(() => {
     localStorage.setItem("em-theme", dark ? "dark" : "light");
@@ -2062,13 +2088,28 @@ export default function App() {
   //       .replace(/>/g, "&gt;")
   //       .replace(/"/g, "&quot;");
 
+  //   const defs: string[] = [];
+
   //   const nodes = sorted
-  //     .map((i) => {
+  //     .map((i, idx) => {
   //       const centerX = i.x + i.w / 2;
   //       const centerY = i.y + i.h / 2;
-  //       const flip = `${i.flipX ? ` translate(${2 * centerX} 0) scale(-1 1)` : ""}${
-  //         i.flipY ? ` translate(0 ${2 * centerY}) scale(1 -1)` : ""
-  //       }`;
+  //       const flip = `${i.flipX ? ` translate(${2 * centerX} 0) scale(-1 1)` : ""}${i.flipY ? ` translate(0 ${2 * centerY}) scale(1 -1)` : ""
+  //         }`;
+
+  //       // Build clipPath for crop if present
+  //       let clipAttr = "";
+  //       if (i.crop && (i.crop.x > 0 || i.crop.y > 0 || i.crop.w < 100 || i.crop.h < 100)) {
+  //         const clipId = `crop-clip-${i.id}-${idx}`;
+  //         const cx = i.x + (i.crop.x / 100) * i.w;
+  //         const cy = i.y + (i.crop.y / 100) * i.h;
+  //         const cw = (i.crop.w / 100) * i.w;
+  //         const ch = (i.crop.h / 100) * i.h;
+  //         defs.push(
+  //           `<clipPath id="${clipId}"><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}"/></clipPath>`,
+  //         );
+  //         clipAttr = ` clip-path="url(#${clipId})"`;
+  //       }
 
   //       const align =
   //         i.align || (i.type === "button" || i.type === "mockup" ? "center" : "left");
@@ -2089,11 +2130,11 @@ export default function App() {
   //       const wrappedLines =
   //         i.text !== undefined
   //           ? wrapTextToWidth(
-  //               i.text,
-  //               Math.max(24, i.w - padX * 2),
-  //               fontSize,
-  //               i.letterSpacing || 0,
-  //             )
+  //             i.text,
+  //             Math.max(24, i.w - padX * 2),
+  //             fontSize,
+  //             i.letterSpacing || 0,
+  //           )
   //           : [];
 
   //       const lineStepPx = fontSize * lineHeight;
@@ -2101,6 +2142,18 @@ export default function App() {
   //         i.h,
   //         padY * 2 + Math.max(1, wrappedLines.length) * lineStepPx,
   //       );
+
+  //       const strokeSvg =
+  //         i.type === "stroke"
+  //           ? `<polyline fill="none" stroke="${esc(i.fill || DEFAULT_GREEN)}" stroke-width="${i.size || 6
+  //           }" stroke-linecap="round" stroke-linejoin="round" points="${(
+  //             i.points || [{ x: 12, y: 12 }]
+  //           )
+  //             .map((p) => `${i.x + p.x},${i.y + p.y}`)
+  //             .join(" ")}"/>`
+  //           : "";
+
+
 
   //       const shapeSvg =
   //         i.type === "triangle"
@@ -2113,57 +2166,75 @@ export default function App() {
   //                 ? `<svg x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" viewBox="0 0 360 220"><path d="M20 10V200H350M20 150H350M20 100H350M20 50H350" stroke="#ffffff33" fill="none"/><path d="m20 175 60-50 60 15 60-70 60 30 70-80" stroke="#459b6d" stroke-width="4" fill="none"/></svg>`
   //                 : "";
 
-  //       return `<g opacity="${((i.opacity ?? 100) / 100) * (i.disabledState ? 0.55 : 1)}" style="filter:${buildFilterStyle(i)}" transform="rotate(${i.rotation || 0} ${centerX} ${centerY})${flip}">${
+  //       // Optional vignette overlay for export parity
+  //       let vignetteSvg = "";
+  //       if ((i.vignette || 0) > 0) {
+  //         const vigId = `vig-${i.id}-${idx}`;
+  //         const alpha = Math.min(0.85, ((i.vignette || 0) / 100) * 0.85);
+  //         defs.push(
+  //           `<radialGradient id="${vigId}" cx="50%" cy="50%" r="70%"><stop offset="55%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="${alpha}"/></radialGradient>`,
+  //         );
+  //         vignetteSvg = `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${i.type === "circle" ? i.w / 2 : i.buttonRadius ?? 0
+  //           }" fill="url(#${vigId})"/>`;
+  //       }
+
+  //       const innerContent =
+  //         strokeSvg ||
   //         shapeSvg ||
   //         (i.type === "text"
-  //           ? `${
-  //               i.textBg
-  //                 ? `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${neededTextH}" rx="6" fill="${esc(i.textBg)}"/>`
-  //                 : ""
-  //             }<text x="${textX}" y="${firstBaselineY}" text-anchor="${anchor}" fill="${i.color || "#ffffff"}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 400}" font-style="${i.italic ? "italic" : "normal"}" letter-spacing="${i.letterSpacing || 0}">${wrappedLines
-  //               .map(
-  //                 (t, n) =>
-  //                   `<tspan x="${textX}" dy="${n === 0 ? 0 : lineHeight}em">${esc(t)}</tspan>`,
-  //               )
-  //               .join("")}</text>`
+  //           ? `${i.textBg
+  //             ? `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${neededTextH}" rx="6" fill="${esc(i.textBg)}"/>`
+  //             : ""
+  //           }<text x="${textX}" y="${firstBaselineY}" text-anchor="${anchor}" fill="${i.color || "#ffffff"}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 400}" font-style="${i.italic ? "italic" : "normal"}" letter-spacing="${i.letterSpacing || 0}">${wrappedLines
+  //             .map(
+  //               (t, n) =>
+  //                 `<tspan x="${textX}" dy="${n === 0 ? 0 : lineHeight}em">${esc(t)}</tspan>`,
+  //             )
+  //             .join("")}</text>`
   //           : i.type === "circle"
   //             ? `<ellipse cx="${i.x + i.w / 2}" cy="${i.y + i.h / 2}" rx="${i.w / 2}" ry="${i.h / 2}" fill="${i.fill}"/>`
   //             : i.type === "image"
-  //               ? `<image href="${i.fill}" x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" preserveAspectRatio="xMidYMid slice"/>`
-  //               : `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${i.buttonRadius ?? (i.type === "mockup" ? 12 : 0)}" fill="${i.buttonVariant === "outline" || i.buttonVariant === "ghost" ? "none" : i.fill}" stroke="${i.borderColor || "none"}" stroke-width="${i.borderWidth || 0}"/>${
-  //                   i.text
-  //                     ? wrappedLines
-  //                         .map((lineText, idx) => {
-  //                           const totalH = wrappedLines.length * lineStepPx;
-  //                           const startY =
-  //                             i.y + (i.h - totalH) / 2 + fontSize * 0.82;
-  //                           return `<text x="${i.x + i.w / 2}" y="${startY + idx * lineStepPx}" text-anchor="middle" fill="${i.color || "#ffffff"}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 600}">${esc(
-  //                             lineText + (idx === 0 && i.buttonIcon ? ` ${i.buttonIcon}` : ""),
-  //                           )}</text>`;
-  //                         })
-  //                         .join("")
-  //                     : ""
-  //                 }`)
-  //       }</g>`;
+  //               ? `<image href="${esc(i.fill)}" xlink:href="${esc(i.fill)}" x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" preserveAspectRatio="xMidYMid slice"/>`
+  //               : `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${i.buttonRadius ?? (i.type === "mockup" ? 12 : 0)}" fill="${i.buttonVariant === "outline" || i.buttonVariant === "ghost" ? "none" : i.fill}" stroke="${i.borderColor || "none"}" stroke-width="${i.borderWidth || 0}"/>${i.text
+  //                 ? wrappedLines
+  //                   .map((lineText, lIdx) => {
+  //                     const totalH = wrappedLines.length * lineStepPx;
+  //                     const startY =
+  //                       i.y + (i.h - totalH) / 2 + fontSize * 0.82;
+  //                     return `<text x="${i.x + i.w / 2}" y="${startY + lIdx * lineStepPx}" text-anchor="middle" fill="${i.color || "#ffffff"}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 600}">${esc(
+  //                       lineText + (lIdx === 0 && i.buttonIcon ? ` ${i.buttonIcon}` : ""),
+  //                     )}</text>`;
+  //                   })
+  //                   .join("")
+  //                 : ""
+  //               }`);
+
+  //       return `<g opacity="${((i.opacity ?? 100) / 100) * (i.disabledState ? 0.55 : 1)}" style="filter:${buildFilterStyle(i)};mix-blend-mode:${i.blendMode || "normal"}" transform="rotate(${i.rotation || 0} ${centerX} ${centerY})${flip}"${clipAttr}>${innerContent}${vignetteSvg}</g>`;
   //     })
   //     .join("");
 
   //   const bgAlpha = Math.max(0, Math.min(1, bgOpacity / 100));
+  //   if (bgImage && bgFit === "tile") {
+  //     defs.push(
+  //       `<pattern id="bgTilePattern" patternUnits="userSpaceOnUse" width="240" height="240"><image href="${esc(bgImage)}" xlink:href="${esc(bgImage)}" x="0" y="0" width="240" height="240" preserveAspectRatio="xMidYMid slice"/></pattern>`,
+  //     );
+  //   }
+
   //   const bgImgSvg = bgImage
   //     ? bgFit === "tile"
-  //       ? `<defs><pattern id="bgTilePattern" patternUnits="userSpaceOnUse" width="240" height="240"><image href="${bgImage}" x="0" y="0" width="240" height="240" preserveAspectRatio="xMidYMid slice"/></pattern></defs><rect width="${artboard.width}" height="${artboard.height}" fill="url(#bgTilePattern)" opacity="${bgAlpha}"/>`
-  //       : `<image href="${bgImage}" x="0" y="0" width="${artboard.width}" height="${artboard.height}" opacity="${bgAlpha}" preserveAspectRatio="${
-  //           bgFit === "stretch"
-  //             ? "none"
-  //             : bgFit === "contain"
-  //               ? "xMidYMid meet"
-  //               : "xMidYMid slice"
-  //         }"/>`
+  //       ? `<rect width="${artboard.width}" height="${artboard.height}" fill="url(#bgTilePattern)" opacity="${bgAlpha}"/>`
+  //       : `<image href="${esc(bgImage)}" xlink:href="${esc(bgImage)}" x="0" y="0" width="${artboard.width}" height="${artboard.height}" opacity="${bgAlpha}" preserveAspectRatio="${bgFit === "stretch"
+  //         ? "none"
+  //         : bgFit === "contain"
+  //           ? "xMidYMid meet"
+  //           : "xMidYMid slice"
+  //       }"/>`
   //     : "";
 
-  //   return `<svg xmlns="http://www.w3.org/2000/svg" width="${artboard.width}" height="${artboard.height}"><rect width="${artboard.width}" height="${artboard.height}" fill="${background}"/>${bgImgSvg}${nodes}</svg>`;
-  // }
+  //   const defsBlock = defs.length ? `<defs>${defs.join("")}</defs>` : "";
 
+  //   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${artboard.width}" height="${artboard.height}" viewBox="0 0 ${artboard.width} ${artboard.height}">${defsBlock}<rect width="${artboard.width}" height="${artboard.height}" fill="${background}"/>${bgImgSvg}${nodes}</svg>`;
+  // }
 
   function buildSvgMarkup(): string {
     const sorted = [...items]
@@ -2183,10 +2254,10 @@ export default function App() {
       .map((i, idx) => {
         const centerX = i.x + i.w / 2;
         const centerY = i.y + i.h / 2;
-        const flip = `${i.flipX ? ` translate(${2 * centerX} 0) scale(-1 1)` : ""}${i.flipY ? ` translate(0 ${2 * centerY}) scale(1 -1)` : ""
-          }`;
+        const flip = `${i.flipX ? ` translate(${2 * centerX} 0) scale(-1 1)` : ""}${
+          i.flipY ? ` translate(0 ${2 * centerY}) scale(1 -1)` : ""
+        }`;
 
-        // Build clipPath for crop if present
         let clipAttr = "";
         if (i.crop && (i.crop.x > 0 || i.crop.y > 0 || i.crop.w < 100 || i.crop.h < 100)) {
           const clipId = `crop-clip-${i.id}-${idx}`;
@@ -2219,11 +2290,11 @@ export default function App() {
         const wrappedLines =
           i.text !== undefined
             ? wrapTextToWidth(
-              i.text,
-              Math.max(24, i.w - padX * 2),
-              fontSize,
-              i.letterSpacing || 0,
-            )
+                i.text,
+                Math.max(24, i.w - padX * 2),
+                fontSize,
+                i.letterSpacing || 0,
+              )
             : [];
 
         const lineStepPx = fontSize * lineHeight;
@@ -2232,41 +2303,41 @@ export default function App() {
           padY * 2 + Math.max(1, wrappedLines.length) * lineStepPx,
         );
 
-        // const strokeSvg =
-        //   i.type === "stroke"
-        //     ? `<polyline fill="none" stroke="${esc(i.fill || DEFAULT_GREEN)}" stroke-width="${i.size || 6
-        //     }" stroke-linecap="round" stroke-linejoin="round" points="${(
-        //       i.points || [{ x: 0, y: 0 }]
-        //     )
-        //       .map((p) => `${i.x + p.x + (i.size || 6)},${i.y + p.y + (i.size || 6)}`)
-        //       .join(" ")}"/>`
-        //     : "";
-
-
         const strokeSvg =
           i.type === "stroke"
-            ? `<polyline fill="none" stroke="${esc(i.fill || DEFAULT_GREEN)}" stroke-width="${i.size || 6
-            }" stroke-linecap="round" stroke-linejoin="round" points="${(
-              i.points || [{ x: 12, y: 12 }]
-            )
-              .map((p) => `${i.x + p.x},${i.y + p.y}`)
-              .join(" ")}"/>`
+            ? `<polyline fill="none" stroke="${esc(i.fill || DEFAULT_GREEN)}" stroke-width="${
+                i.size || 6
+              }" stroke-linecap="round" stroke-linejoin="round" points="${(
+                i.points || [{ x: 12, y: 12 }]
+              )
+                .map((p) => `${i.x + p.x},${i.y + p.y}`)
+                .join(" ")}"/>`
             : "";
-
-
 
         const shapeSvg =
           i.type === "triangle"
-            ? `<polygon points="${centerX},${i.y} ${i.x + i.w},${i.y + i.h} ${i.x},${i.y + i.h}" fill="${i.fill}"/>`
+            ? `<polygon points="${centerX},${i.y} ${i.x + i.w},${i.y + i.h} ${i.x},${i.y + i.h}" fill="${esc(i.fill)}"/>`
             : i.type === "diamond"
-              ? `<polygon points="${centerX},${i.y} ${i.x + i.w},${centerY} ${centerX},${i.y + i.h} ${i.x},${centerY}" fill="${i.fill}"/>`
+              ? `<polygon points="${centerX},${i.y} ${i.x + i.w},${centerY} ${centerX},${i.y + i.h} ${i.x},${centerY}" fill="${esc(i.fill)}"/>`
               : i.type === "pie"
-                ? `<svg x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="${i.fill}"/><path d="M50 50V1A49 49 0 0 1 96.6 65.1Z" fill="#86efac"/><path d="M50 50 96.6 65.1A49 49 0 0 1 21.2 89.6Z" fill="#2e7d5b"/></svg>`
+                ? `<svg x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="${esc(i.fill)}"/><path d="M50 50V1A49 49 0 0 1 96.6 65.1Z" fill="#86efac"/><path d="M50 50 96.6 65.1A49 49 0 0 1 21.2 89.6Z" fill="#2e7d5b"/></svg>`
                 : i.type === "graph"
                   ? `<svg x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" viewBox="0 0 360 220"><path d="M20 10V200H350M20 150H350M20 100H350M20 50H350" stroke="#ffffff33" fill="none"/><path d="m20 175 60-50 60 15 60-70 60 30 70-80" stroke="#459b6d" stroke-width="4" fill="none"/></svg>`
                   : "";
 
-        // Optional vignette overlay for export parity
+        const rawRadius =
+          i.buttonRadius ??
+          (i.buttonVariant === "pill"
+            ? 999
+            : i.buttonVariant === "badge"
+              ? 16
+              : i.type === "button"
+                ? 8
+                : i.type === "mockup"
+                  ? 12
+                  : 0);
+        const clampedRadius = Math.max(0, Math.min(rawRadius, i.w / 2, i.h / 2));
+
         let vignetteSvg = "";
         if ((i.vignette || 0) > 0) {
           const vigId = `vig-${i.id}-${idx}`;
@@ -2274,40 +2345,60 @@ export default function App() {
           defs.push(
             `<radialGradient id="${vigId}" cx="50%" cy="50%" r="70%"><stop offset="55%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="${alpha}"/></radialGradient>`,
           );
-          vignetteSvg = `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${i.type === "circle" ? i.w / 2 : i.buttonRadius ?? 0
-            }" fill="url(#${vigId})"/>`;
+          vignetteSvg = `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${
+            i.type === "circle" ? Math.min(i.w / 2, i.h / 2) : clampedRadius
+          }" ry="${
+            i.type === "circle" ? Math.min(i.w / 2, i.h / 2) : clampedRadius
+          }" fill="url(#${vigId})"/>`;
         }
+
+        const rectFill =
+          i.buttonVariant === "outline" || i.buttonVariant === "ghost"
+            ? "none"
+            : i.fill || "none";
+        const rectStroke =
+          i.borderColor ||
+          (i.type === "button" && i.buttonVariant !== "ghost"
+            ? i.color || i.fill || DEFAULT_GREEN
+            : "none");
+        const rectStrokeWidth =
+          i.type === "button"
+            ? i.borderWidth ?? (i.buttonVariant === "ghost" ? 0 : 1.5)
+            : i.borderWidth || 0;
 
         const innerContent =
           strokeSvg ||
           shapeSvg ||
           (i.type === "text"
-            ? `${i.textBg
-              ? `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${neededTextH}" rx="6" fill="${esc(i.textBg)}"/>`
-              : ""
-            }<text x="${textX}" y="${firstBaselineY}" text-anchor="${anchor}" fill="${i.color || "#ffffff"}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 400}" font-style="${i.italic ? "italic" : "normal"}" letter-spacing="${i.letterSpacing || 0}">${wrappedLines
-              .map(
-                (t, n) =>
-                  `<tspan x="${textX}" dy="${n === 0 ? 0 : lineHeight}em">${esc(t)}</tspan>`,
-              )
-              .join("")}</text>`
+            ? `${
+                i.textBg
+                  ? `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${neededTextH}" rx="6" ry="6" fill="${esc(i.textBg)}"/>`
+                  : ""
+              }<text x="${textX}" y="${firstBaselineY}" text-anchor="${anchor}" fill="${esc(i.color || "#ffffff")}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 400}" font-style="${i.italic ? "italic" : "normal"}" letter-spacing="${i.letterSpacing || 0}">${wrappedLines
+                .map(
+                  (t, n) =>
+                    `<tspan x="${textX}" dy="${n === 0 ? 0 : lineHeight}em">${esc(t)}</tspan>`,
+                )
+                .join("")}</text>`
             : i.type === "circle"
-              ? `<ellipse cx="${i.x + i.w / 2}" cy="${i.y + i.h / 2}" rx="${i.w / 2}" ry="${i.h / 2}" fill="${i.fill}"/>`
+              ? `<ellipse cx="${i.x + i.w / 2}" cy="${i.y + i.h / 2}" rx="${i.w / 2}" ry="${i.h / 2}" fill="${esc(i.fill)}"/>`
               : i.type === "image"
                 ? `<image href="${esc(i.fill)}" xlink:href="${esc(i.fill)}" x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" preserveAspectRatio="xMidYMid slice"/>`
-                : `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${i.buttonRadius ?? (i.type === "mockup" ? 12 : 0)}" fill="${i.buttonVariant === "outline" || i.buttonVariant === "ghost" ? "none" : i.fill}" stroke="${i.borderColor || "none"}" stroke-width="${i.borderWidth || 0}"/>${i.text
-                  ? wrappedLines
-                    .map((lineText, lIdx) => {
-                      const totalH = wrappedLines.length * lineStepPx;
-                      const startY =
-                        i.y + (i.h - totalH) / 2 + fontSize * 0.82;
-                      return `<text x="${i.x + i.w / 2}" y="${startY + lIdx * lineStepPx}" text-anchor="middle" fill="${i.color || "#ffffff"}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 600}">${esc(
-                        lineText + (lIdx === 0 && i.buttonIcon ? ` ${i.buttonIcon}` : ""),
-                      )}</text>`;
-                    })
-                    .join("")
-                  : ""
-                }`);
+                : `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" rx="${clampedRadius}" ry="${clampedRadius}" fill="${esc(rectFill)}" stroke="${esc(rectStroke)}" stroke-width="${rectStrokeWidth}"/>${
+                    i.text
+                      ? wrappedLines
+                          .map((lineText, lIdx) => {
+                            const totalH = wrappedLines.length * lineStepPx;
+                            const startY = i.y + (i.h - totalH) / 2 + fontSize * 0.82;
+                            return `<text x="${i.x + i.w / 2}" y="${
+                              startY + lIdx * lineStepPx
+                            }" text-anchor="middle" fill="${esc(i.color || "#ffffff")}" font-size="${fontSize}" font-family="${esc(i.font || "Arial")}" font-weight="${i.weight || 600}">${esc(
+                              lineText + (lIdx === 0 && i.buttonIcon ? ` ${i.buttonIcon}` : ""),
+                            )}</text>`;
+                          })
+                          .join("")
+                      : ""
+                  }`);
 
         return `<g opacity="${((i.opacity ?? 100) / 100) * (i.disabledState ? 0.55 : 1)}" style="filter:${buildFilterStyle(i)};mix-blend-mode:${i.blendMode || "normal"}" transform="rotate(${i.rotation || 0} ${centerX} ${centerY})${flip}"${clipAttr}>${innerContent}${vignetteSvg}</g>`;
       })
@@ -2323,17 +2414,18 @@ export default function App() {
     const bgImgSvg = bgImage
       ? bgFit === "tile"
         ? `<rect width="${artboard.width}" height="${artboard.height}" fill="url(#bgTilePattern)" opacity="${bgAlpha}"/>`
-        : `<image href="${esc(bgImage)}" xlink:href="${esc(bgImage)}" x="0" y="0" width="${artboard.width}" height="${artboard.height}" opacity="${bgAlpha}" preserveAspectRatio="${bgFit === "stretch"
-          ? "none"
-          : bgFit === "contain"
-            ? "xMidYMid meet"
-            : "xMidYMid slice"
-        }"/>`
+        : `<image href="${esc(bgImage)}" xlink:href="${esc(bgImage)}" x="0" y="0" width="${artboard.width}" height="${artboard.height}" opacity="${bgAlpha}" preserveAspectRatio="${
+            bgFit === "stretch"
+              ? "none"
+              : bgFit === "contain"
+                ? "xMidYMid meet"
+                : "xMidYMid slice"
+          }"/>`
       : "";
 
     const defsBlock = defs.length ? `<defs>${defs.join("")}</defs>` : "";
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${artboard.width}" height="${artboard.height}" viewBox="0 0 ${artboard.width} ${artboard.height}">${defsBlock}<rect width="${artboard.width}" height="${artboard.height}" fill="${background}"/>${bgImgSvg}${nodes}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${artboard.width}" height="${artboard.height}" viewBox="0 0 ${artboard.width} ${artboard.height}">${defsBlock}<rect width="${artboard.width}" height="${artboard.height}" fill="${esc(background)}"/>${bgImgSvg}${nodes}</svg>`;
   }
 
   async function exportImageFormat(format: "png" | "jpeg" | "webp") {
@@ -2385,43 +2477,6 @@ export default function App() {
     }
   }
 
-
-
-
-
-  // function exportImageFormat(format: "png" | "jpeg" | "webp") {
-  //   const svgString = buildSvgMarkup();
-  //   const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
-  //   const url = URL.createObjectURL(svgBlob);
-  //   const img = new Image();
-  //   img.onload = () => {
-  //     const c = document.createElement("canvas");
-  //     c.width = artboard.width;
-  //     c.height = artboard.height;
-  //     const ctx = c.getContext("2d");
-  //     if (ctx) {
-  //       ctx.fillStyle = background || "#ffffff";
-  //       ctx.fillRect(0, 0, c.width, c.height);
-  //       ctx.drawImage(img, 0, 0, c.width, c.height);
-  //       const mime =
-  //         format === "jpeg"
-  //           ? "image/jpeg"
-  //           : format === "webp"
-  //             ? "image/webp"
-  //             : "image/png";
-  //       const dataUrl = c.toDataURL(mime, 0.92);
-  //       const a = document.createElement("a");
-  //       const ext = format === "jpeg" ? "jpg" : format;
-  //       a.href = dataUrl;
-  //       a.download = `${name}-${currentPage.title}.${ext}`;
-  //       a.click();
-  //       notify(`Downloaded ${name}.${ext}`);
-  //     }
-  //     URL.revokeObjectURL(url);
-  //     setModal("");
-  //   };
-  //   img.src = url;
-  // }
 
   function deleteProject(idToDelete: string) {
     const deletingActive = idToDelete === projectId;
@@ -2636,6 +2691,62 @@ export default function App() {
     return () => window.removeEventListener("keydown", key);
   });
 
+
+
+
+
+
+  // function pointerDown(e: React.PointerEvent, item: Item) {
+  //   if (item.locked) return;
+  //   if (tool === "Draw") return;
+  //   e.stopPropagation();
+
+  //   const targetEl = e.target as HTMLElement;
+  //   const cropHandleAttr = targetEl.dataset.cropHandle as CropHandle | undefined;
+  //   const resizeHandleAttr = targetEl.dataset.resizeHandle as ResizeHandle | undefined;
+  //   const isCropAction = cropMode && Boolean(cropHandleAttr);
+
+
+  //   if (resizeHandleAttr && document.activeElement instanceof HTMLElement) {
+  //     document.activeElement.blur();
+  //   }
+
+
+
+    
+
+    
+
+  //   const ids = e.shiftKey
+  //     ? selected.includes(item.id)
+  //       ? selected.filter((s) => s !== item.id)
+  //       : [...selected, item.id]
+  //     : selected.includes(item.id)
+  //       ? selected
+  //       : item.group
+  //         ? items.filter((i) => i.group === item.group).map((i) => i.id)
+  //         : [item.id];
+  //   setSelected(ids);
+  //   history.current.push(snapshot());
+  //   future.current = [];
+  //   drag.current = {
+  //     x: e.clientX,
+  //     y: e.clientY,
+  //     items: structuredClone(items),
+  //     ids,
+  //     resizeHandle: !isCropAction
+  //       ? resizeHandleAttr || (targetEl.classList.contains("handle") ? "se" : undefined)
+  //       : undefined,
+  //     resizeTargetId: item.id,
+  //     cropAction: isCropAction ? cropHandleAttr : undefined,
+  //     cropItemId: item.id,
+  //     initialCrop: { ...DEFAULT_CROP, ...(item.crop || {}) },
+  //   };
+  //   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  // }
+
+
+
   function pointerDown(e: React.PointerEvent, item: Item) {
     if (item.locked) return;
     if (tool === "Draw") return;
@@ -2646,6 +2757,20 @@ export default function App() {
     const resizeHandleAttr = targetEl.dataset.resizeHandle as ResizeHandle | undefined;
     const isCropAction = cropMode && Boolean(cropHandleAttr);
 
+    let baseItems = items;
+    if (liveTextRef.current) {
+      const { id: editingId, text: latestText } = liveTextRef.current;
+      liveTextRef.current = null;
+      baseItems = items.map((it) => (it.id === editingId ? { ...it, text: latestText } : it));
+      setPages((prev) =>
+        prev.map((p) => (p.id === currentPage.id ? { ...p, items: baseItems } : p)),
+      );
+    }
+
+    if (resizeHandleAttr && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
     const ids = e.shiftKey
       ? selected.includes(item.id)
         ? selected.filter((s) => s !== item.id)
@@ -2653,15 +2778,26 @@ export default function App() {
       : selected.includes(item.id)
         ? selected
         : item.group
-          ? items.filter((i) => i.group === item.group).map((i) => i.id)
+          ? baseItems.filter((i) => i.group === item.group).map((i) => i.id)
           : [item.id];
     setSelected(ids);
-    history.current.push(snapshot());
+    history.current.push({
+      items: structuredClone(baseItems),
+      background,
+      bgImage,
+      bgFit,
+      bgOpacity,
+      artboard: { ...artboard },
+      pages: structuredClone(
+        pages.map((p) => (p.id === currentPage.id ? { ...p, items: baseItems } : p)),
+      ),
+      activePageId,
+    });
     future.current = [];
     drag.current = {
       x: e.clientX,
       y: e.clientY,
-      items: structuredClone(items),
+      items: structuredClone(baseItems),
       ids,
       resizeHandle: !isCropAction
         ? resizeHandleAttr || (targetEl.classList.contains("handle") ? "se" : undefined)
@@ -2673,6 +2809,17 @@ export default function App() {
     };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
+
+
+
+
+
+
+
+
+
+
+
 
   function pointerMove(e: React.PointerEvent) {
     if (!drag.current || drag.current.draw) return;
@@ -2904,6 +3051,34 @@ export default function App() {
       </div>
     );
   }
+
+
+
+  function commitActiveTextEdit(
+  setPages: React.Dispatch<React.SetStateAction<PageData[]>>,
+  currentPageId: string,
+  dragRef: React.MutableRefObject<any>,
+  itemId: string,
+  newText: string,
+) {
+  setPages((prev) =>
+    prev.map((p) =>
+      p.id === currentPageId
+        ? {
+            ...p,
+            items: p.items.map((it) => (it.id === itemId ? { ...it, text: newText } : it)),
+          }
+        : p,
+    ),
+  );
+  if (dragRef.current?.items) {
+    dragRef.current.items = dragRef.current.items.map((it: Item) =>
+      it.id === itemId ? { ...it, text: newText } : it,
+    );
+  }
+}
+
+
 
   function Icon({
     name,
@@ -4367,335 +4542,6 @@ export default function App() {
 
                       const clipVal = getCropClipPath(i, isCroppingThis);
 
-                      // return (
-                      //   <div
-                      //     key={i.id}
-                      //     className={
-                      //       "canvas-item " +
-                      //       (isSelected ? "is-selected" : "") +
-                      //       " item-" +
-                      //       i.type
-                      //     }
-                      //     style={{
-                      //       left: i.x,
-                      //       top: i.y,
-                      //       width: i.w,
-                      //       height: i.h,
-                      //       minWidth: i.type === "text" ? i.w : undefined,
-                      //       minHeight: i.type === "text" ? i.h : undefined,
-                      //       zIndex: i.zIndex ?? 1,
-                      //       overflow: i.type === "text" ? "visible" : undefined,
-                      //       background: computedBg,
-                      //       border: computedBorder,
-                      //       color: computedFg,
-                      //       fontSize: i.size,
-                      //       fontFamily: i.font || "Arial",
-                      //       fontWeight: i.weight || (isButton ? 600 : 400),
-                      //       fontStyle: i.italic ? "italic" : "normal",
-                      //       textAlign: i.align || (isButton || isMockup ? "center" : "left"),
-                      //       lineHeight: i.lineHeight || 1.2,
-                      //       letterSpacing: i.letterSpacing ? `${i.letterSpacing}px` : undefined,
-                      //       textShadow: i.textShadow || undefined,
-                      //       filter: buildFilterStyle(i),
-                      //       mixBlendMode: i.blendMode || "normal",
-                      //       transform: buildTransformStyle(i),
-                      //       opacity: ((i.opacity ?? 100) / 100) * (i.disabledState ? 0.55 : 1),
-                      //       borderRadius: computedRadius,
-                      //       clipPath: clipVal,
-                      //     }}
-                      //     onMouseEnter={() => {
-                      //       if (isButton) setHoveredButtonId(i.id);
-                      //     }}
-                      //     onMouseLeave={() => {
-                      //       if (hoveredButtonId === i.id) setHoveredButtonId(null);
-                      //     }}
-                      //     onPointerDown={(e) => pointerDown(e, i)}
-                      //     onPointerMove={pointerMove}
-                      //     onPointerUp={() => {
-                      //       setSnapLines([]);
-                      //       drag.current = null;
-                      //     }}
-                      //     onDoubleClick={(e) => {
-                      //       if (i.type === "image") {
-                      //         setCropMode((prev) => !prev);
-                      //       } else if (i.text) {
-                      //         (
-                      //           e.currentTarget.querySelector(".editable-text") as HTMLElement
-                      //         )?.focus();
-                      //       }
-                      //     }}
-                      //   >
-
-
-
-                      //     {isStroke ? (
-                      //       <svg
-                      //         width="100%"
-                      //         height="100%"
-                      //         viewBox={`0 0 ${Math.max(20, i.w)} ${Math.max(20, i.h)}`}
-                      //         style={{ overflow: "visible" }}
-                      //       >
-                      //         <polyline
-                      //           fill="none"
-                      //           stroke={i.fill || DEFAULT_GREEN}
-                      //           strokeWidth={i.size || 6}
-                      //           strokeLinecap="round"
-                      //           strokeLinejoin="round"
-                      //           points={(i.points || [{ x: 0, y: 0 }])
-                      //             .map((p) => `${p.x + (i.size || 6)},${p.y + (i.size || 6)}`)
-                      //             .join(" ")}
-                      //         />
-                      //       </svg>
-                      //     ) : i.type === "pie" ? (
-                      //       <svg width="100%" height="100%" viewBox="0 0 100 100">
-                      //         <circle cx="50" cy="50" r="49" fill={i.fill} />
-                      //         <path d="M50 50V1A49 49 0 0 1 96.6 65.1Z" fill="#86efac" />
-                      //         <path d="M50 50 96.6 65.1A49 49 0 0 1 21.2 89.6Z" fill="#1b4332" />
-                      //       </svg>
-                      //     ) : i.type === "graph" ? (
-                      //       <svg width="100%" height="100%" viewBox="0 0 360 220">
-                      //         <path
-                      //           d="M20 10V200H350M20 150H350M20 100H350M20 50H350"
-                      //           stroke="#ffffff33"
-                      //           fill="none"
-                      //         />
-                      //         <path
-                      //           d="m20 175 60-50 60 15 60-70 60 30 70-80"
-                      //           stroke="#459b6d"
-                      //           strokeWidth="4"
-                      //           fill="none"
-                      //         />
-                      //         {[20, 80, 140, 200, 260, 330].map((x, n) => (
-                      //           <circle
-                      //             key={x}
-                      //             cx={x}
-                      //             cy={[175, 125, 140, 70, 100, 20][n]}
-                      //             r="5"
-                      //             fill="#459b6d"
-                      //           />
-                      //         ))}
-                      //       </svg>
-                      //     ) : i.type === "image" ? (
-                      //       <img
-                      //         src={i.fill}
-                      //         draggable={false}
-                      //         alt={i.assetName || "Uploaded element"}
-                      //         style={{
-                      //           width: "100%",
-                      //           height: "100%",
-                      //           objectFit: "cover",
-                      //         }}
-                      //       />
-                      //     ) : isButton ? (
-                      //       <div
-                      //         style={{
-                      //           width: "100%",
-                      //           height: "100%",
-                      //           padding: "0 14px",
-                      //           display: "flex",
-                      //           flexDirection: "column",
-                      //           alignItems: "center",
-                      //           justifyContent: "center",
-                      //           gap: 2,
-                      //           boxSizing: "border-box",
-                      //         }}
-                      //       >
-                      //         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                      //           <span
-                      //             className="editable-text"
-                      //             contentEditable={isSelected}
-                      //             suppressContentEditableWarning
-                      //             onPointerDown={(e) => {
-                      //               if (document.activeElement === e.target) e.stopPropagation();
-                      //             }}
-                      //             onBlur={(e) => {
-                      //               const val = e.currentTarget.innerText;
-                      //               if (val !== i.text)
-                      //                 change(
-                      //                   items.map((it) =>
-                      //                     it.id === i.id ? { ...it, text: val } : it,
-                      //                   ),
-                      //                 );
-                      //             }}
-                      //           >
-                      //             {i.text}
-                      //           </span>
-                      //           {i.buttonIcon && <span>{i.buttonIcon}</span>}
-                      //         </span>
-                      //         {i.buttonSubtext && (
-                      //           <small style={{ fontSize: 10, opacity: 0.8 }}>{i.buttonSubtext}</small>
-                      //         )}
-                      //       </div>
-                      //     ) : isMockup ? (
-                      //       <div
-                      //         style={{
-                      //           width: "100%",
-                      //           height: "100%",
-                      //           padding: 12,
-                      //           display: "flex",
-                      //           flexDirection: "column",
-                      //           justifyContent: "space-between",
-                      //           boxSizing: "border-box",
-                      //         }}
-                      //       >
-                      //         <div
-                      //           style={{
-                      //             display: "flex",
-                      //             gap: 5,
-                      //             alignItems: "center",
-                      //             opacity: 0.8,
-                      //             fontSize: 10,
-                      //             borderBottom: "1px solid rgba(255,255,255,0.14)",
-                      //             paddingBottom: 6,
-                      //           }}
-                      //         >
-                      //           <span style={{ color: "#86efac" }}>●</span>
-                      //           <span style={{ color: "#459b6d" }}>●</span>
-                      //           <span style={{ color: "#d9f889" }}>●</span>
-                      //           <span>{i.assetName || "Smart Mockup"}</span>
-                      //         </div>
-                      //         <span
-                      //           className="editable-text"
-                      //           contentEditable={isSelected}
-                      //           suppressContentEditableWarning
-                      //           onPointerDown={(e) => {
-                      //             if (document.activeElement === e.target) e.stopPropagation();
-                      //           }}
-                      //           onBlur={(e) => {
-                      //             const val = e.currentTarget.innerText;
-                      //             if (val !== i.text)
-                      //               change(
-                      //                 items.map((it) =>
-                      //                   it.id === i.id ? { ...it, text: val } : it,
-                      //                 ),
-                      //               );
-                      //           }}
-                      //         >
-                      //           {i.text}
-                      //         </span>
-                      //         <div style={{ fontSize: 10, opacity: 0.65 }}>
-                      //           {i.mockupStyle === "phone" ? "9:41 • 5G" : "C&S Studio Mockup"}
-                      //         </div>
-                      //       </div>
-                      //     ) : i.text !== undefined ? (
-                      //       <span
-                      //         className="editable-text"
-                      //         contentEditable={isSelected}
-                      //         suppressContentEditableWarning
-                      //         style={{
-                      //           display: "block",
-                      //           width: "100%",
-                      //           padding: i.textBg ? "6px 8px" : "2px 4px",
-                      //           whiteSpace: "pre-wrap",
-                      //           wordBreak: "break-word",
-                      //         }}
-                      //         onPointerDown={(e) => {
-                      //           if (document.activeElement === e.target) e.stopPropagation();
-                      //         }}
-                      //         onBlur={(e) => {
-                      //           const val = e.currentTarget.innerText;
-                      //           if (val !== i.text)
-                      //             change(
-                      //               items.map((it) =>
-                      //                 it.id === i.id ? { ...it, text: val } : it,
-                      //               ),
-                      //             );
-                      //         }}
-                      //       >
-                      //         {i.text}
-                      //       </span>
-                      //     ) : null}
-
-                      //     {(i.vignette || 0) > 0 && (
-                      //       <div
-                      //         style={{
-                      //           position: "absolute",
-                      //           inset: 0,
-                      //           pointerEvents: "none",
-                      //           borderRadius: computedRadius,
-                      //           boxShadow: `inset 0 0 ${Math.round((i.vignette || 0) * 1.4)}px rgba(0,0,0,${Math.min(
-                      //             0.85,
-                      //             ((i.vignette || 0) / 100) * 0.85,
-                      //           )})`,
-                      //         }}
-                      //       />
-                      //     )}
-
-                      //     {isCroppingThis && (
-                      //       <>
-                      //         <div
-                      //           style={{
-                      //             position: "absolute",
-                      //             inset: 0,
-                      //             background: "rgba(15, 23, 42, 0.48)",
-                      //             pointerEvents: "none",
-                      //           }}
-                      //         />
-                      //         <div
-                      //           data-crop-handle="move"
-                      //           title="Drag inside to move crop area"
-                      //           style={{
-                      //             position: "absolute",
-                      //             left: `${cRect.x}%`,
-                      //             top: `${cRect.y}%`,
-                      //             width: `${cRect.w}%`,
-                      //             height: `${cRect.h}%`,
-                      //             border: "2px solid #4f86f7",
-                      //             background: "rgba(255, 255, 255, 0.08)",
-                      //             boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.42)",
-                      //             cursor: "move",
-                      //             boxSizing: "border-box",
-                      //           }}
-                      //         >
-                      //           {cropHandles.map((h) => (
-                      //             <span
-                      //               key={h.handle}
-                      //               data-crop-handle={h.handle}
-                      //               style={{
-                      //                 position: "absolute",
-                      //                 width: 10,
-                      //                 height: 10,
-                      //                 background: "#ffffff",
-                      //                 border: "2px solid #4f86f7",
-                      //                 borderRadius: 2,
-                      //                 cursor: h.cursor,
-                      //                 ...h.style,
-                      //               }}
-                      //             />
-                      //           ))}
-                      //         </div>
-                      //       </>
-                      //     )}
-
-                      //     {isSelected && !isCroppingThis && (
-                      //       <>
-                      //         <span className="selection-tag">
-                      //           {Math.round(i.w)} × {Math.round(i.h)} · Z:{i.zIndex ?? 1}
-                      //         </span>
-                      //         {allSideResizeHandles.map((h) => (
-                      //           <span
-                      //             key={h.handle}
-                      //             data-resize-handle={h.handle}
-                      //             className={h.handle === "se" ? "handle br" : "handle"}
-                      //             style={{
-                      //               position: "absolute",
-                      //               width: 10,
-                      //               height: 10,
-                      //               background: "#ffffff",
-                      //               border: "2px solid #2e7d5b",
-                      //               borderRadius: 2,
-                      //               cursor: h.cursor,
-                      //               zIndex: 20,
-                      //               ...h.style,
-                      //             }}
-                      //           />
-                      //         ))}
-                      //       </>
-                      //     )}
-                      //   </div>
-                      // );
-
-
                       return (
                         <div
                           key={i.id}
@@ -4767,23 +4613,7 @@ export default function App() {
                             }}
                           >
                             {isStroke ? (
-                              // <svg
-                              //   width="100%"
-                              //   height="100%"
-                              //   viewBox={`0 0 ${Math.max(20, i.w)} ${Math.max(20, i.h)}`}
-                              //   style={{ overflow: "visible" }}
-                              // >
-                              //   <polyline
-                              //     fill="none"
-                              //     stroke={i.fill || DEFAULT_GREEN}
-                              //     strokeWidth={i.size || 6}
-                              //     strokeLinecap="round"
-                              //     strokeLinejoin="round"
-                              //     points={(i.points || [{ x: 0, y: 0 }])
-                              //       .map((p) => `${p.x + (i.size || 6)},${p.y + (i.size || 6)}`)
-                              //       .join(" ")}
-                              //   />
-                              // </svg>
+                             
                               <svg
                                 width={i.w}
                                 height={i.h}
@@ -4933,34 +4763,89 @@ export default function App() {
                                   {i.mockupStyle === "phone" ? "9:41 • 5G" : "C&S Studio Mockup"}
                                 </div>
                               </div>
-                            ) : i.text !== undefined ? (
+                          // ) : i.text !== undefined ? (
+                          //     <span
+                          //       className="editable-text"
+                          //       contentEditable={isSelected}
+                          //       suppressContentEditableWarning
+                          //       style={{
+                          //         display: "block",
+                          //         width: "100%",
+                          //         padding: i.textBg ? "6px 8px" : "2px 4px",
+                          //         whiteSpace: "pre-wrap",
+                          //         wordBreak: "break-word",
+                          //       }}
+                          //       onPointerDown={(e) => {
+                          //         if (document.activeElement === e.target) e.stopPropagation();
+                          //       }}
+                          //       onInput={(e) => {
+                          //         const val = e.currentTarget.innerText;
+                          //         if (val !== i.text) {
+                          //           commitActiveTextEdit(
+                          //             setPages,
+                          //             currentPage.id,
+                          //             drag,
+                          //             i.id,
+                          //             val,
+                          //           );
+                          //         }
+                          //       }}
+                          //       onBlur={(e) => {
+                          //         const val = e.currentTarget.innerText;
+                          //         if (val !== i.text)
+                          //           change(
+                          //             items.map((it) =>
+                          //               it.id === i.id ? { ...it, text: val } : it,
+                          //             ),
+                          //           );
+                          //       }}
+                          //     >
+                          //       {i.text}
+                          //     </span>
+                          //   ) : null}
+
+                          ) : i.text !== undefined ? (
                               <span
                                 className="editable-text"
                                 contentEditable={isSelected}
                                 suppressContentEditableWarning
+                                dir="ltr"
                                 style={{
                                   display: "block",
                                   width: "100%",
                                   padding: i.textBg ? "6px 8px" : "2px 4px",
                                   whiteSpace: "pre-wrap",
                                   wordBreak: "break-word",
+                                  direction: "ltr",
+                                  unicodeBidi: "plaintext",
                                 }}
                                 onPointerDown={(e) => {
                                   if (document.activeElement === e.target) e.stopPropagation();
                                 }}
+                                onInput={(e) => {
+                                  // ONLY store in ref while typing — do NOT call setItems / setPages here!
+                                  liveTextRef.current = {
+                                    id: i.id,
+                                    text: e.currentTarget.innerText,
+                                  };
+                                }}
                                 onBlur={(e) => {
                                   const val = e.currentTarget.innerText;
-                                  if (val !== i.text)
+                                  liveTextRef.current = null;
+                                  if (val !== i.text) {
                                     change(
                                       items.map((it) =>
                                         it.id === i.id ? { ...it, text: val } : it,
                                       ),
                                     );
+                                  }
                                 }}
                               >
                                 {i.text}
                               </span>
                             ) : null}
+
+
 
                             {(i.vignette || 0) > 0 && (
                               <div
@@ -5032,35 +4917,6 @@ export default function App() {
                               </div>
                             </div>
                           )}
-
-                          {/* 8-Side Resize Handles & Selection Tag (always unclipped & clickable) */}
-                          {/* {isSelected && !isCroppingThis && (
-                            <>
-                              <span className="selection-tag" style={{ pointerEvents: "none" }}>
-                                {Math.round(i.w)} × {Math.round(i.h)} · Z:{i.zIndex ?? 1}
-                              </span>
-                              {allSideResizeHandles.map((h) => (
-                                <span
-                                  key={h.handle}
-                                  data-resize-handle={h.handle}
-                                  className={h.handle === "se" ? "handle br" : "handle"}
-                                  onPointerDown={(e) => pointerDown(e, i)}
-                                  style={{
-                                    position: "absolute",
-                                    width: 10,
-                                    height: 10,
-                                    background: "#ffffff",
-                                    border: "2px solid #2e7d5b",
-                                    borderRadius: 2,
-                                    cursor: h.cursor,
-                                    pointerEvents: "auto",
-                                    zIndex: 30,
-                                    ...h.style,
-                                  }}
-                                />
-                              ))}
-                            </>
-                          )} */}
 
                           {isSelected && !isCroppingThis && (
                             <>
@@ -5320,110 +5176,9 @@ export default function App() {
               </div>
             ) : (
 
-              // panel === "Layers" ? (
-              //   <div className="layer-list">
-              //     {[...items]
-              //       .sort((a, b) => (b.zIndex ?? 1) - (a.zIndex ?? 1))
-              //       .map((i) => (
-              //         <div key={i.id} className={selected.includes(i.id) ? "selected" : ""}>
-              //           <button
-              //             type="button"
-              //             onClick={(e) => setSelected(e.shiftKey ? [...selected, i.id] : [i.id])}
-              //           >
-              //             <Icon
-              //               name={i.type === "text" ? "text" : i.type === "image" ? "image" : "shape"}
-              //               size={15}
-              //             />
-              //             <span>
-              //               {i.text?.split("\n")[0] || i.assetName || i.type} (Z:{i.zIndex ?? 1})
-              //             </span>
-              //           </button>
-              //           <button
-              //             type="button"
-              //             className="tiny-button"
-              //             title="Layer up"
-              //             onClick={() =>
-              //               change(
-              //                 items.map((it) =>
-              //                   it.id === i.id ? { ...it, zIndex: (it.zIndex ?? 1) + 1 } : it,
-              //                 ),
-              //               )
-              //             }
-              //           >
-              //             ↑
-              //           </button>
-              //           {/* <button
-              //             type="button"
-              //             className="tiny-button"
-              //             title="Layer down"
-              //             onClick={() =>
-              //               change(
-              //                 items.map((it) =>
-              //                   it.id === i.id
-              //                     ? { ...it, zIndex: Math.max(1, (it.zIndex ?? 1) - 1) }
-              //                     : it,
-              //                 ),
-              //               )
-              //             }
-              //           >
-              //             ↓
-              //           </button> */}
-
-              //           <button
-              //             type="button"
-              //             className="tiny-button"
-              //             title={i.hidden ? "Show layer" : "Hide layer"}
-              //             aria-label={i.hidden ? "Show layer" : "Hide layer"}
-              //             onClick={() =>
-              //               change(
-              //                 items.map((it) =>
-              //                   it.id === i.id ? { ...it, hidden: !it.hidden } : it,
-              //                 ),
-              //               )
-              //             }
-              //           >
-              //             <Icon name={i.hidden ? "eyeOff" : "eye"} size={16} strokeWidth={1.8} />
-              //           </button>
-
-              //           {iconButton("eye", "Toggle visibility", () =>
-              //             change(
-              //               items.map((it) => (it.id === i.id ? { ...it, hidden: !it.hidden } : it)),
-              //             ),
-              //           )}
-              //           {iconButton("lock", "Toggle lock", () =>
-              //             change(
-              //               items.map((it) => (it.id === i.id ? { ...it, locked: !it.locked } : it)),
-              //             ),
-              //           )}
-              //         </div>
-              //       ))}
-              //   </div>
-              // ) : (
+           
               <>
-                {/* <div className="selection-heading">
-                <div className="selection-icon">
-                  <Icon name={active?.type === "text" ? "text" : "shape"} size={18} />
-                </div>
-                <div>
-                  <strong>
-                    {selected.length > 1
-                      ? `${selected.length} elements`
-                      : active
-                        ? active.type === "text"
-                          ? "Text"
-                          : active.type.charAt(0).toUpperCase() + active.type.slice(1)
-                        : "Artboard"}
-                  </strong>
-                  <small>
-                    {selected.length > 1
-                      ? "Multiple selection"
-                      : active
-                        ? `Z-Index: ${active.zIndex ?? 1}`
-                        : "No element selected"}
-                  </small>
-                </div>
-                {iconButton("lock", "Lock selection", () => update({ locked: !active?.locked }))}
-              </div> */}
+           
 
 
 
@@ -5469,12 +5224,6 @@ export default function App() {
                     <Icon name={active?.locked ? "lock" : "unlock"} size={16} strokeWidth={1.8} />
                   </button>
                 </div>
-
-
-
-
-
-
 
                 {active && cropMode ? (
                   <section>
